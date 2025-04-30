@@ -40,6 +40,14 @@ This example is split into two parts - setting up various registers, and setting
 ```
 >>> fragment_size = 1024
 >>> frg = []
+# just blindly assume everything goes okay for now
+# we should check fragments as they come in and have a timeout and send a nack
 >>> for i in range(449):
         frg.append(es.es.recv(fragment_size+8))
+# acknowledge event once it's received
+>>> addr = int.from_bytes(frg[0][0:4], 'little') >> 20
+# make sure allow is set so another event will come through
+>>> es.ackmsg(addr, 1)
 ```
+
+
