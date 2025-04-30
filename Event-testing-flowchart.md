@@ -1,4 +1,5 @@
-This is the simple event testing flowchart procedure using the ``pueo-python`` / ``pueo-utils`` tools. Those should be considered the 'reference implementations'.
+This is the simple event testing flowchart procedure using the ``pueo-python`` / ``pueo-utils`` tools. Those should be considered the 'reference implementations', although for _right now_ the EventServer tools do not do any transmission checking like they're supposed to (neither does the
+TURF register path, for that matter).
 
 This procedure generates an event by masking off 3/4 TURFIOs, and then on the remaining TURFIO, generating a trigger with all the SURFs masked. The SURFs being masked is their **default** state - they need to be unmasked as part of the overall setup once things are running.
 
