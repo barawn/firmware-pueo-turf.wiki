@@ -51,4 +51,20 @@ This example is split into two parts - setting up various registers, and setting
 >>> es.ackmsg(addr, 1)
 ```
 
+# Nacking an event
 
+If a fragment from an event is missing (or for some reason you want the event retransmitted) a NACK must be sent to the ``Tn`` port. Note that the NACK acts as a higher-priority readout request than an event, and is _not_ blocked by ``ALLOW``. However, the current readout must be completed first before the NACK is processed. So if you miss a fragment and send a NACK you shouldn't expect the NACKed fragment before the remaining fragments (or even before another event if multiple are allowed in flight).
+
+A NACK consists of a 64-bit (8 byte) word as described in the TURF-SFC ICD, but the meaning of the 20-bit ``TOTAL`` field is not clear in the ICD. ``TOTAL`` should be set to either ``0xFFFFF``, which re-sends the entire event, or it should be equal to the _offset of the fragment that you want_. In other words, this should be set to the fragment size times the fragment number. (The ICD suggests you can just take the fragment header and send it to Tn - this is incorrect).
+
+## Whole Event Rerequest Example
+
+Suppose that the current event has the 12-bit ``ADDR`` field 24. The 64-bit NACK field should just be ``XXXY_018FFFFF`` where ``XXX`` is do not care and ``Y`` is the current tag value.
+
+This will result in the event being fully retransmitted (starting with fragment 0).
+
+## Fragment Rerequest Example
+
+Again suppose the current event has the 12-bit ``ADDR`` field 24, the fragment size is 1024, and suppose fragment 56 is lost. To retransmit _only_ fragment 56, the 64-bit NACK field should be ``XXXY_0180E000`` because 56*1024 as a 20-bit field is ``0x0E000``.
+
+This will result in the fragment being retransmitted, however its fragment number will be 0 and the length in the fragment header will be equal to the fragment size. This is just because each NACK is just treated as an event readout - a single fragment NACK is just a short event. The ADDR field will be the same. Conceptually, fragment NACKs can be thought of as a ``memcpy`` of fragment size bytes from the low 32 bits (internally there is a constant offset to allow for header expansion but this is transparent to the user). So the above NACK could be considered a ``memcpy`` of 1024 bytes from address ``0x0180E000``.
